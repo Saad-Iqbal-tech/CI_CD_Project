@@ -1,0 +1,60 @@
+# scripts/deploy.sh replaces DOCKERHUB_NAMESPACE and IMAGE_TAG.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: task-service
+  namespace: taskflow
+  labels: { app: task-service }
+spec:
+  # No replica count here: the HorizontalPodAutoscaler owns it. Setting one
+  # would reset the scale on every deployment.
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1        # start one new pod first...
+      maxUnavailable: 0  # ...and only then remove an old one
+  selector:
+    matchLabels: { app: task-service }
+  template:
+    metadata:
+      labels: { app: task-service }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8001"
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: task-service
+          image: DOCKERHUB_NAMESPACE/taskflow-task-service:IMAGE_TAG
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 8001 }
+          envFrom:
+            - configMapRef: { name: taskflow-config }
+            - secretRef: { name: taskflow-db }
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 2
+            timeoutSeconds: 2
+            failureThreshold: 30
+          readinessProbe:  # checks the database too; failing stops traffic
+            httpGet: { path: /ready, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 5
+          livenessProbe:   # checks only the process; failing restarts the pod
+            httpGet: { path: /health, port: http }
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 4
+          lifecycle:
+            # Keep serving for a moment while the Service stops sending traffic.
+            preStop:
+              exec: { command: [sleep, "5"] }
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 400m, memory: 256Mi }

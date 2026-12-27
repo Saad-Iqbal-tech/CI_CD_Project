@@ -1,0 +1,13 @@
+# Non-secret settings. The password lives in the Secret "taskflow-db", which
+# scripts/deploy.sh creates so that it never appears in Git.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: taskflow-config
+  namespace: taskflow
+data:
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: taskflow
+  USER_SERVICE_URL: http://user-service:8002
+  LOG_LEVEL: INFO

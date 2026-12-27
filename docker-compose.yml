@@ -1,0 +1,79 @@
+# Local development:  docker compose up --build -d   then open http://localhost:8080
+# Copy .env.example to .env first; it supplies the variables used here.
+name: taskflow
+
+x-database-env: &database-env
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: ${POSTGRES_DB:-taskflow}
+  POSTGRES_USER: ${POSTGRES_USER:-taskflow}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and set POSTGRES_PASSWORD}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-taskflow}
+      POSTGRES_USER: ${POSTGRES_USER:-taskflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and set POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # -h forces TCP: the temporary server used during first-time setup only
+      # listens on a socket, so this stays unhealthy until init.sql has run.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [taskflow]
+    restart: unless-stopped
+
+  user-service:
+    image: ${IMAGE_PREFIX:-taskflow}/taskflow-user-service:${IMAGE_TAG:-local}
+    build:
+      context: ./user-service
+      args:
+        APP_VERSION: ${IMAGE_TAG:-local}
+    environment:
+      <<: *database-env
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [taskflow]
+    restart: unless-stopped
+
+  task-service:
+    image: ${IMAGE_PREFIX:-taskflow}/taskflow-task-service:${IMAGE_TAG:-local}
+    build:
+      context: ./task-service
+      args:
+        APP_VERSION: ${IMAGE_TAG:-local}
+    environment:
+      <<: *database-env
+      USER_SERVICE_URL: http://user-service:8002
+    depends_on:
+      postgres: { condition: service_healthy }
+      user-service: { condition: service_healthy }
+    networks: [taskflow]
+    restart: unless-stopped
+
+  frontend:
+    image: ${IMAGE_PREFIX:-taskflow}/taskflow-frontend:${IMAGE_TAG:-local}
+    build:
+      context: ./frontend
+      args:
+        APP_VERSION: ${IMAGE_TAG:-local}
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      task-service: { condition: service_healthy }
+      user-service: { condition: service_healthy }
+    networks: [taskflow]
+    restart: unless-stopped
+
+networks:
+  taskflow:
+
+volumes:
+  postgres-data:

@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-data
+  namespace: taskflow
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: taskflow-manual
+  volumeName: taskflow-postgres-pv
+  resources:
+    requests:
+      storage: 2Gi

@@ -1,0 +1,17 @@
+# A directory inside the Minikube node. Minikube keeps /data across restarts,
+# so the database survives pod restarts and "minikube stop".
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: taskflow-postgres-pv
+  labels:
+    app.kubernetes.io/part-of: taskflow
+spec:
+  capacity:
+    storage: 2Gi
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: taskflow-manual
+  hostPath:
+    path: /data/taskflow-postgres
+    type: DirectoryOrCreate

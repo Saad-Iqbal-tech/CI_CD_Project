@@ -1,0 +1,4 @@
+# Linux scripts and configs must keep LF line endings when cloned on Windows.
+* text=auto eol=lf
+*.png binary
+*.jpg binary

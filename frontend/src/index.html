@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TaskFlow</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="brand"><img src="favicon.svg" alt="" width="28" height="28">TaskFlow</h1>
+    <nav class="tabs" aria-label="Sections">
+      <button type="button" id="tab-tasks" data-view="tasks" aria-current="page">Tasks</button>
+      <button type="button" id="tab-users" data-view="users">Users</button>
+    </nav>
+  </header>
+
+  <main>
+    <p id="load-error" class="banner" role="alert" hidden></p>
+
+    <section id="view-tasks" aria-label="Tasks">
+      <div class="summary">
+        <p class="headline"><span id="stat-completion">0%</span> complete</p>
+        <p class="counts">
+          <span><b id="stat-total">0</b> tasks in total</span>
+          <span id="overdue-wrap" hidden><b id="stat-overdue">0</b> overdue</span>
+        </p>
+        <div class="flow" id="flow" role="img" aria-label="No tasks yet">
+          <span class="seg todo"></span><span class="seg in_progress"></span><span class="seg done"></span>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <label>Assigned to
+          <select id="filter-user"></select>
+        </label>
+        <button type="button" class="primary" id="new-task">New task</button>
+      </div>
+
+      <div class="lanes">
+        <section class="lane todo" aria-labelledby="lane-todo">
+          <h2 id="lane-todo">To do <span class="count" id="stat-todo">0</span></h2>
+          <ul data-lane="todo"></ul>
+        </section>
+        <section class="lane in_progress" aria-labelledby="lane-progress">
+          <h2 id="lane-progress">In progress <span class="count" id="stat-in_progress">0</span></h2>
+          <ul data-lane="in_progress"></ul>
+        </section>
+        <section class="lane done" aria-labelledby="lane-done">
+          <h2 id="lane-done">Done <span class="count" id="stat-done">0</span></h2>
+          <ul data-lane="done"></ul>
+        </section>
+      </div>
+    </section>
+
+    <section id="view-users" aria-label="Users" hidden>
+      <div class="toolbar">
+        <h2>People who can be assigned tasks</h2>
+        <button type="button" class="primary" id="new-user">New user</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody id="user-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer id="build-info"></footer>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="task-dialog" aria-labelledby="task-dialog-title">
+    <form id="task-form" novalidate>
+      <h2 id="task-dialog-title">New task</h2>
+      <label>Title <input name="title" maxlength="200" autocomplete="off"></label>
+      <label>Description <textarea name="description" rows="3" maxlength="5000"></textarea></label>
+      <div class="pair">
+        <label>Status
+          <select name="status">
+            <option value="todo">To do</option>
+            <option value="in_progress">In progress</option>
+            <option value="done">Done</option>
+          </select>
+        </label>
+        <label>Priority
+          <select name="priority">
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+        <label>Due date <input type="date" name="due_date"></label>
+        <label>Assigned to <select name="assigned_user_id"></select></label>
+      </div>
+      <p class="form-error" role="alert" hidden></p>
+      <div class="actions">
+        <button type="button" data-close>Cancel</button>
+        <button type="submit" class="primary">Save task</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="user-dialog" aria-labelledby="user-dialog-title">
+    <form id="user-form" novalidate>
+      <h2 id="user-dialog-title">New user</h2>
+      <label>Name <input name="name" maxlength="100" autocomplete="off"></label>
+      <label>Email <input name="email" type="email" maxlength="255" autocomplete="off"></label>
+      <label>Role <input name="role" maxlength="100" autocomplete="off"></label>
+      <p class="form-error" role="alert" hidden></p>
+      <div class="actions">
+        <button type="button" data-close>Cancel</button>
+        <button type="submit" class="primary">Save user</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text"></p>
+      <div class="actions">
+        <button value="cancel">Cancel</button>
+        <button value="confirm" class="danger" id="confirm-delete">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
